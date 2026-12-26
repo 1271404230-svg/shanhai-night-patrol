@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>山海夜巡：碎片原野</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0b1d24;font-family:Georgia,'Times New Roman',serif;color:#fff8e6}
+  #game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .panel{background:rgba(8,32,38,.72);border:1px solid rgba(240,199,94,.55);border-radius:12px;backdrop-filter:blur(4px);box-shadow:0 4px 24px rgba(0,0,0,.35)}
+  #hud{position:fixed;left:14px;top:14px;padding:12px 14px;max-width:300px;z-index:5;pointer-events:none}
+  #hud h1{font-size:19px;letter-spacing:.5px;color:#f4d47c;font-weight:600}
+  #hud .sub{font-size:12px;opacity:.85;margin:2px 0 9px;font-style:italic}
+  .bar{height:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:7px;overflow:hidden;margin:4px 0 8px}
+  #hpFill{height:100%;width:100%;background:linear-gradient(90deg,#57d977,#b7e26b);transition:width .18s}
+  #quests{list-style:none;font-size:13.5px;line-height:1.55}
+  #quests li{opacity:.92}
+  #quests li.done{color:#9fe8a8;text-decoration:line-through;opacity:.75}
+  #quests li.active{color:#ffe9a8}
+  #clock{font-size:12.5px;margin-top:7px;opacity:.9}
+  #mapWrap{position:fixed;right:14px;top:14px;z-index:5;padding:8px;text-align:center;pointer-events:none}
+  #mapWrap .cap{font-size:11px;letter-spacing:2px;color:#f4d47c;margin-bottom:4px}
+  #minimap{display:block;border-radius:8px}
+  #prompt{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);padding:8px 16px;z-index:6;font-size:15px;display:none;pointer-events:none;white-space:nowrap}
+  #dialog{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);width:min(640px,92vw);padding:14px 18px;z-index:7;display:none}
+  #dialog .who{color:#a8e6ff;font-size:14px;letter-spacing:1px;margin-bottom:4px}
+  #dialog .line{font-size:17px;line-height:1.5}
+  #dialog .next{font-size:12px;opacity:.75;margin-top:6px;text-align:right}
+  #toast{position:fixed;left:50%;top:16%;transform:translateX(-50%);padding:10px 22px;z-index:8;font-size:19px;color:#ffe9a8;display:none;pointer-events:none;text-align:center}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 58%,rgba(2,12,16,.5) 100%)}
+  #hurt{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 45%,rgba(200,30,20,.55) 100%);opacity:0;transition:opacity .12s}
+  .screen{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:linear-gradient(180deg,rgba(6,24,32,.55),rgba(6,24,32,.82))}
+  .screen h1{font-size:clamp(30px,6vw,58px);color:#f4d47c;letter-spacing:2px;text-shadow:0 3px 18px rgba(0,0,0,.7);font-weight:600}
+  .screen h2{font-size:clamp(15px,2.4vw,21px);font-weight:400;font-style:italic;opacity:.92;margin:8px 0 18px}
+  .screen p{max-width:620px;font-size:15.5px;line-height:1.65;opacity:.95}
+  .keys{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0 22px;max-width:680px}
+  .keys span{background:rgba(255,248,230,.12);border:1px solid rgba(240,199,94,.5);border-radius:8px;padding:6px 12px;font-size:13.5px}
+  .keys b{color:#f4d47c;font-weight:600}
+  button.big{font-family:inherit;font-size:20px;letter-spacing:1px;color:#17323a;background:linear-gradient(180deg,#ffe9a8,#eebd55);border:none;border-radius:12px;padding:14px 44px;cursor:pointer;box-shadow:0 6px 24px rgba(238,189,85,.4)}
+  button.big:hover{filter:brightness(1.07)}
+  #winScreen{display:none}
+  #cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;color:rgba(255,248,230,.85);font-size:18px;pointer-events:none;display:none;text-shadow:0 1px 4px #000}
+  #touchUI{display:none}
+  body.touch #touchUI{display:block}
+  #joy{position:fixed;left:22px;bottom:26px;width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,248,230,.45);z-index:9;touch-action:none}
+  #joyKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:rgba(244,212,124,.75);transform:translate(-50%,-50%)}
+  .tbtn{position:fixed;z-index:9;width:64px;height:64px;border-radius:50%;background:rgba(8,32,38,.65);border:1.5px solid rgba(240,199,94,.7);color:#ffe9a8;font-size:13px;font-family:inherit;touch-action:none}
+  #btnAtk{right:24px;bottom:96px;width:76px;height:76px;font-size:15px}
+  #btnJump{right:112px;bottom:30px}
+  #btnUse{right:28px;bottom:188px}
+  @media (max-width:700px){#hud{left:8px;top:8px;max-width:172px;padding:8px 10px}#hud h1{font-size:14px}#hud .sub{display:none}.bar{height:9px;margin:3px 0 6px}#quests{font-size:11px;line-height:1.4}#clock{font-size:10.5px;margin-top:5px}#mapWrap{right:8px;top:8px;transform:scale(.6);transform-origin:top right}#prompt{bottom:196px;font-size:13px;max-width:92vw;white-space:normal;text-align:center}.tbtn{width:56px;height:56px}#btnAtk{width:68px;height:68px;bottom:88px}#btnUse{bottom:168px}#joy{width:108px;height:108px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="vignette"></div><div id="hurt"></div><div id="cross">+</div>
+
+<div id="hud" class="panel">
+  <h1>山海夜巡：碎片原野</h1>
+  <div class="sub">找回碎片 · 击败讹火兽 · 点亮祭坛</div>
+  <div style="font-size:12px">血量 <span id="hpText">100</span>/100</div>
+  <div class="bar"><div id="hpFill"></div></div>
+  <ul id="quests">
+    <li id="qTalk">◇ 与九尾狐九灵对话</li>
+    <li id="qShard">◇ 找回山海图碎片 <span id="shardCount">0/5</span></li>
+    <li id="qKill">◇ 击败讹火兽 <span id="killCount">0/3</span></li>
+    <li id="qAltar">◇ 点亮北边祭坛</li>
+  </ul>
+  <div id="clock">☀ 白天 · WASD 移动 · 点击攻击 · E 对话</div>
+</div>
+
+<div id="mapWrap" class="panel"><div class="cap">地图（M 放大）</div><canvas id="minimap" width="168" height="168"></canvas></div>
+<div id="prompt" class="panel"></div>
+<div id="dialog" class="panel"><div class="who">九灵 · 九尾狐</div><div class="line" id="dialogLine"></div><div class="next">按 E / 点「使用」继续</div></div>
+<div id="toast" class="panel"></div>
+
+<div id="touchUI">
+  <div id="joy"><div id="joyKnob"></div></div>
+  <button class="tbtn" id="btnAtk">攻击</button>
+  <button class="tbtn" id="btnJump">跳跃</button>
+  <button class="tbtn" id="btnUse">使用</button>
+</div>
+
+<div id="startScreen" class="screen">
+  <h1>山海夜巡：碎片原野</h1>
+  <h2>Shanhai Night Patrol: Fragment Wilds</h2>
+  <p>山海图碎裂，碎片散落在原野各处。你是夜巡人，穿过松林、镜湖和古村，找回 <b style="color:#f4d47c">5 块发光的山海图碎片</b>，击败 <b style="color:#f4d47c">3 只讹火兽</b>，赶在讹火蔓延前点亮北边祭坛。九尾狐九灵正在门边等你。</p>
+  <div class="keys">
+    <span><b>W A S D</b> 移动</span><span><b>鼠标</b> 转视角</span><span><b>点击 / F</b> 攻击</span>
+    <span><b>Shift</b> 奔跑</span><span><b>空格</b> 跳跃</span><span><b>E</b> 对话 / 使用</span><span><b>M</b> 放大地图</span>
+  </div>
+  <button class="big" id="startBtn">▶ &nbsp;开始夜巡</button>
+  <p style="margin-top:16px;font-size:13px;opacity:.8">点击画面锁定鼠标转视角，按 Esc 释放。完全离线运行，无需下载。手机可用虚拟摇杆和按钮操作。</p>
+</div>
+
+<div id="winScreen" class="screen">
+  <h1>✦ 祭坛点亮了 ✦</h1>
+  <h2>山海图重新完整，原野恢复安宁。</h2>
+  <p id="winStats"></p>
+  <div style="height:22px"></div>
+  <button class="big" id="againBtn">↻ &nbsp;再巡一遍</button>
+</div>
+
+<script>
+'use strict';
+/* ============================================================
+   Shanhai Night Patrol: Fragment Wilds
+   A hand-written WebGL open-world game. No libraries, no
+   network requests, no external assets — everything procedural.
+   ============================================================ */
+const canvas = document.getElementById('game');
+const gl = canvas.getContext('webgl', {antialias:true});
+if(!gl){ document.body.innerHTML = '<p style="padding:40px;font-size:18px">当前浏览器不支持 WebGL（网页三维图形），请换一个浏览器打开。</p>'; throw new Error('no webgl'); }
+
+/* ---------- tiny math ---------- */
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
+const dist2=(x1,z1,x2,z2)=>{const dx=x2-x1,dz=z2-z1;return dx*dx+dz*dz;};
+function matMul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
+function matPersp(fov,asp,n,f){const t=1/Math.tan(fov/2),o=new Float32Array(16);o[0]=t/asp;o[5]=t;o[10]=(f+n)/(n-f);o[11]=-1;o[14]=2*f*n/(n-f);return o;}
+function matView(eye,fwd,up){
+  let zx=-fwd[0],zy=-fwd[1],zz=-fwd[2];const zl=Math.hypot(zx,zy,zz);zx/=zl;zy/=zl;zz/=zl;
+  let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;const xl=Math.hypot(xx,xy,xz)||1;xx/=xl;xy/=xl;xz/=xl;
+  const yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  const o=new Float32Array(16);
+  o[0]=xx;o[4]=xy;o[8]=xz;o[1]=yx;o[5]=yy;o[9]=yz;o[2]=zx;o[6]=zy;o[10]=zz;
+  o[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);o[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);o[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);o[15]=1;return o;
+}
+function matModel(x,y,z,ry,rx,rz,sx,sy,sz){
+  const cy=Math.cos(ry),sy2=Math.sin(ry),cx=Math.cos(rx),sx2=Math.sin(rx),cz=Math.cos(rz),sz2=Math.sin(rz);
+  // M = T * Ry * Rx * Rz * S
+  const a=cy*cz+sy2*sx2*sz2, b=-cy*sz2+sy2*sx2*cz, c=sy2*cx;
+  const d=cx*sz2, e=cx*cz, f=-sx2;
+  const g=-sy2*cz+cy*sx2*sz2, h=sy2*sz2+cy*sx2*cz, i=cy*cx;
+  const o=new Float32Array(16);
+  o[0]=a*sx;o[1]=d*sx;o[2]=g*sx;o[4]=b*sy;o[5]=e*sy;o[6]=h*sy;o[8]=c*sz;o[9]=f*sz;o[10]=i*sz;
+  o[12]=x;o[13]=y;o[14]=z;o[15]=1;return o;
+}
+const IDENT=new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+function hexRGB(h){return [parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];}
+function mixc(c1,c2,t){return [lerp(c1[0],c2[0],t),lerp(c1[1],c2[1],t),lerp(c1[2],c2[2],t)];}
+let seed=1234567; function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;}
+function noise2(x,z){return Math.sin(x*0.31+z*0.17)*0.5+Math.sin(x*0.11-z*0.23)*0.35+Math.sin((x+z)*0.05)*0.45;}
+
+/* ---------- world layout ---------- */
+const WORLD_R=96;
+const LAKE={x:40,z:30,r:17};
+const ALTAR={x:0,z:-64};
+const SPAWN={x:0,z:16};
+const NPC_POS={x:4.5,z:9};
+const SHARD_SPOTS=[[ -34,-30],[44,14],[58,-38],[-56,26],[12,-78]];
+const ENEMY_SPOTS=[[-26,-8],[30,-30],[-8,-52]];
+const PATHS=[ // routes drawn on ground + minimap: [x,z] polylines
+  [[0,20],[0,2],[-4,-20],[-2,-42],[0,-62]],
+  [[-4,-20],[-24,-26],[-36,-30]],
+  [[0,2],[18,14],[30,24]],
+  [[-2,-42],[24,-44],[52,-40]],
+  [[0,2],[-28,14],[-52,24]],
+  [[0,-62],[8,-74],[12,-78]]
+];
+function groundH(x,z){
+  let h=noise2(x,z)*1.6+Math.max(0,(Math.hypot(x,z)-58))*0.10;      // rolling hills, rim mountains
+  const dLake=Math.hypot(x-LAKE.x,z-LAKE.z);
+  if(dLake<LAKE.r+7) h=lerp(-1.7,h,clamp((dLake-LAKE.r+2)/9,0,1)); // lake basin
+  const flat=(cx,cz,r,th)=>{const d=Math.hypot(x-cx,z-cz);if(d<r+8)h=lerp(th,h,clamp((d-r)/8,0,1));};
+  flat(SPAWN.x,SPAWN.z,13,0.15); flat(ALTAR.x,ALTAR.z,11,1.1); flat(-32,-28,15,0.5); flat(0,-20,7,0.3);
+  return h;
+}
+function pathDist(x,z){
+  let best=1e9;
+  for(const line of PATHS)for(let i=0;i<line.length-1;i++){
+    const ax=line[i][0],az=line[i][1],bx=line[i+1][0],bz=line[i+1][1];
+    const dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz||1;
+    const t=clamp(((x-ax)*dx+(z-az)*dz)/L2,0,1);
+    best=Math.min(best,Math.hypot(x-(ax+dx*t),z-(az+dz*t)));
+  }
+  return best;
+}
+const colliders=[]; // {x,z,r}
+
+/* ---------- shaders ---------- */
+const VS=`attribute vec3 aPos;attribute vec3 aNorm;attribute vec4 aCol;
+uniform mat4 uMVP;uniform mat4 uModel;varying vec4 vCol;varying vec3 vNorm;varying float vDepth;
+void main(){vec4 wp=uModel*vec4(aPos,1.0);vec4 mv=uMVP*vec4(aPos,1.0);
+vNorm=normalize(mat3(uModel[0].xyz,uModel[1].xyz,uModel[2].xyz)*aNorm);
+vCol=aCol;vDepth=-mv.z;gl_Position=mv;}`;
+const FS=`precision mediump float;varying vec4 vCol;varying vec3 vNorm;varying float vDepth;
+uniform vec3 uSunDir;uniform vec3 uSunCol;uniform vec3 uAmb;uniform vec3 uFogCol;uniform float uFogDen;uniform float uEmissive;
+void main(){vec3 n=normalize(vNorm)*(gl_FrontFacing?1.0:-1.0);float diff=max(dot(n,uSunDir),0.0);
+vec3 col=vCol.rgb*(uAmb+uSunCol*diff)+vCol.rgb*uEmissive;
+float f=1.0-exp(-uFogDen*uFogDen*vDepth*vDepth);
+gl_FragColor=vec4(mix(col,uFogCol,clamp(f,0.0,1.0)),vCol.a);}`;
+function makeProgram(vs,fs){
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);
+    if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;};
+  const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(p);return p;
+}
+const prog=makeProgram(VS,FS);
+const A={pos:gl.getAttribLocation(prog,'aPos'),norm:gl.getAttribLocation(prog,'aNorm'),col:gl.getAttribLocation(prog,'aCol')};
+const U={};['uMVP','uModel','uSunDir','uSunCol','uAmb','uFogCol','uFogDen','uEmissive'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+const PVS=`attribute vec3 aPos;attribute vec4 aCol;uniform mat4 uMVP;uniform float uSize;varying vec4 vCol;
+void main(){vec4 mv=uMVP*vec4(aPos,1.0);gl_PointSize=uSize*140.0/max(1.0,-mv.z);vCol=aCol;gl_Position=mv;}`;
+const PFS=`precision mediump float;varying vec4 vCol;uniform float uAlpha;
+void main(){vec2 d=gl_PointCoord-vec2(0.5);if(dot(d,d)>0.25)discard;gl_FragColor=vec4(vCol.rgb,vCol.a*uAlpha);}`;
+const pProg=makeProgram(PVS,PFS);
+const PA={pos:gl.getAttribLocation(pProg,'aPos'),col:gl.getAttribLocation(pProg,'aCol')};
+const PU={mvp:gl.getUniformLocation(pProg,'uMVP'),size:gl.getUniformLocation(pProg,'uSize'),alpha:gl.getUniformLocation(pProg,'uAlpha')};
+
+/* ---------- geometry builder (merged static world) ---------- */
+class Builder{
+  constructor(){this.v=[];}
+  tri(a,b,c,col){
+    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+    const al=(col.length>3&&isFinite(col[3]))?col[3]:1;
+    for(const p of[a,b,c])this.v.push(p[0],p[1],p[2],nx,ny,nz,col[0],col[1],col[2],al);
+  }
+  quad(a,b,c,d,col){this.tri(a,b,c,col);this.tri(a,c,d,col);}
+  // transformed primitives: local shape -> rotY -> translate
+  xf(p,cx,cy,cz,ry){const c=Math.cos(ry),s=Math.sin(ry);return [cx+p[0]*c+p[2]*s,cy+p[1],cz-p[0]*s+p[2]*c];}
+  box(cx,cy,cz,sx,sy,sz,col,ry=0){
+    const x=sx/2,y=sy/2,z=sz/2;
+    const P=[[-x,-y,-z],[x,-y,-z],[x,y,-z],[-x,y,-z],[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]].map(p=>this.xf(p,cx,cy,cz,ry));
+    const F=[[0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[3,2,6,7],[4,5,1,0]];
+    const shade=[0.82,0.95,0.72,0.88,1.05,0.6];
+    F.forEach((f,i)=>{const c=[col[0]*shade[i],col[1]*shade[i],col[2]*shade[i],col[3]];this.quad(P[f[0]],P[f[1]],P[f[2]],P[f[3]],c);});
+  }
+  cone(cx,cy,cz,r,h,col,seg=8,ry=0){
+    const apex=this.xf([0,h,0],cx,cy,cz,ry);
+    for(let i=0;i<seg;i++){
+      const a1=i/seg*Math.PI*2,a2=(i+1)/seg*Math.PI*2;
+      const p1=this.xf([Math.cos(a1)*r,0,Math.sin(a1)*r],cx,cy,cz,ry);
+      const p2=this.xf([Math.cos(a2)*r,0,Math.sin(a2)*r],cx,cy,cz,ry);
+      const sh=0.8+0.3*((i%2)?1:0.4);
+      this.tri(p1,p2,apex,[col[0]*sh,col[1]*sh,col[2]*sh,col[3]]);
+    }
+  }
+  cyl(cx,cy,cz,r,h,col,seg=8,ry=0,rTop=null){
+    const rt=rTop===null?r:rTop;
+    for(let i=0;i<seg;i++){
+      const a1=i/seg*Math.PI*2,a2=(i+1)/seg*Math.PI*2;
+      const b1=this.xf([Math.cos(a1)*r,0,Math.sin(a1)*r],cx,cy,cz,ry),b2=this.xf([Math.cos(a2)*r,0,Math.sin(a2)*r],cx,cy,cz,ry);
+      const t1=this.xf([Math.cos(a1)*rt,h,Math.sin(a1)*rt],cx,cy,cz,ry),t2=this.xf([Math.cos(a2)*rt,h,Math.sin(a2)*rt],cx,cy,cz,ry);
+      const sh=0.78+0.32*Math.abs(Math.sin(a1+0.6));
+      this.quad(b1,b2,t2,t1,[col[0]*sh,col[1]*sh,col[2]*sh,col[3]]);
+    }
+  }
+  sphere(cx,cy,cz,r,col,sy=1,seg=10){
+    for(let i=0;i<seg;i++)for(let j=0;j<seg/2;j++){
+      const t1=j/(seg/2)*Math.PI,t2=(j+1)/(seg/2)*Math.PI,p1=i/seg*Math.PI*2,p2=(i+1)/seg*Math.PI*2;
+      const P=(t,p)=>[cx+Math.sin(t)*Math.cos(p)*r,cy+Math.cos(t)*r*sy,cz+Math.sin(t)*Math.sin(p)*r];
+      const sh=0.8+0.35*Math.sin(t1);
+      this.quad(P(t1,p1),P(t1,p2),P(t2,p2),P(t2,p1),[col[0]*sh,col[1]*sh,col[2]*sh,col[3]]);
+    }
+  }
+  disc(cx,cy,cz,r,col,seg=20){
+    for(let i=0;i<seg;i++){
+      const a1=i/seg*Math.PI*2,a2=(i+1)/seg*Math.PI*2;
+      this.tri([cx,cy,cz],[cx+Math.cos(a2)*r,cy,cz+Math.sin(a2)*r],[cx+Math.cos(a1)*r,cy,cz+Math.sin(a1)*r],col);
+    }
+  }
+  roof(cx,cy,cz,sx,sz,h,col,ry=0){ // hip roof: ridge along x
+    const x=sx/2,z=sz/2,r=x*0.45;
+    const A=[-x,0,-z],B=[x,0,-z],C=[x,0,z],D=[-x,0,z],E=[-r,h,0],F=[r,h,0];
+    const P=p=>this.xf(p,cx,cy,cz,ry);
+    this.quad(P(A),P(B),P(F),P(E),col);
+    this.quad(P(C),P(D),P(E),P(F),[col[0]*0.85,col[1]*0.85,col[2]*0.85,col[3]]);
+    this.tri(P(B),P(C),P(F),[col[0]*0.92,col[1]*0.92,col[2]*0.92,col[3]]);
+    this.tri(P(D),P(A),P(E),[col[0]*0.78,col[1]*0.78,col[2]*0.78,col[3]]);
+  }
+  build(){
+    const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.v),gl.STATIC_DRAW);
+    return {buf,count:this.v.length/10};
+  }
+}
+/* dynamic unit meshes */
+function unitMesh(fn){const b=new Builder();fn(b);return b.build();}
+const MESH={
+  box:unitMesh(b=>b.box(0,0,0,1,1,1,[1,1,1])),
+  sphere:unitMesh(b=>b.sphere(0,0,0,0.5,[1,1,1],1,12)),
+  cone:unitMesh(b=>b.cone(0,-0.5,0,0.5,1,[1,1,1],10)),
+  cyl:unitMesh(b=>b.cyl(0,-0.5,0,0.5,1,[1,1,1],10)),
+  octa:unitMesh(b=>{const T=[0,0.65,0],B=[0,-0.65,0],P=[[0.42,0,0],[0,0,0.42],[-0.42,0,0],[0,0,-0.42]];
+    for(let i=0;i<4;i++){b.tri(P[i],P[(i+1)%4],T,[1,1,1]);b.tri(P[(i+1)%4],P[i],B,[0.85,0.85,0.85]);}}),
+  disc:unitMesh(b=>b.disc(0,0,0,0.5,[1,1,1],24)),
+  ring:unitMesh(b=>{for(let i=0;i<24;i++){const a1=i/24*6.283,a2=(i+1)/24*6.283;
+    b.quad([Math.cos(a1)*0.42,0,Math.sin(a1)*0.42],[Math.cos(a2)*0.42,0,Math.sin(a2)*0.42],
+           [Math.cos(a2)*0.5,0,Math.sin(a2)*0.5],[Math.cos(a1)*0.5,0,Math.sin(a1)*0.5],[1,1,1]);}})
+};
+
+/* ---------- build the static world ---------- */
+const C={
+  grass:hexRGB('#4d9a52'),grass2:hexRGB('#79b657'),dry:hexRGB('#a9a15c'),sand:hexRGB('#d9c08a'),
+  path:hexRGB('#c9b183'),rock:hexRGB('#7d8a8c'),snow:hexRGB('#eef4f2'),pine:hexRGB('#1f6b4a'),
+  pine2:hexRGB('#2e8b5e'),trunk:hexRGB('#6b4a2f'),bamboo:hexRGB('#5da85e'),
+  wall:hexRGB('#e8dcc0'),wall2:hexRGB('#d8c9a8'),roof:hexRGB('#37505c'),roofRed:hexRGB('#a03d2d'),
+  wood:hexRGB('#7a5636'),red:hexRGB('#b03a2a'),gold:hexRGB('#e8b84b'),stone:hexRGB('#9aa5a3'),
+  stoneD:hexRGB('#6e7a78'),pink:hexRGB('#f2a7bb'),white:hexRGB('#f6f1e3'),teal:hexRGB('#2a7f7f')
+};
+function buildWorld(){
+  const b=new Builder();
+  /* terrain */
+  const N=110,SIZE=230,step=SIZE/N;
+  const hAt=(i,j)=>groundH(-SIZE/2+i*step,-SIZE/2+j*step);
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+    const x=-SIZE/2+i*step,z=-SIZE/2+j*step;
+    const p=[[x,hAt(i,j),z],[x+step,hAt(i+1,j),z],[x+step,hAt(i+1,j+1),z+step],[x,hAt(i,j+1),z+step]];
+    const cx=x+step/2,cz=z+step/2,ch=groundH(cx,cz);
+    let col=mixc(C.grass,C.grass2,clamp(0.5+noise2(cx*1.7,cz*1.7)*0.6,0,1));
+    if(ch>4.2)col=mixc(col,C.rock,clamp((ch-4.2)/3,0,0.85));
+    if(ch>7.5)col=mixc(col,C.snow,clamp((ch-7.5)/2.5,0,0.9));
+    if(ch<0.1)col=mixc(col,C.sand,clamp((0.1-ch)*1.4,0,0.85));
+    const pd=pathDist(cx,cz);
+    if(pd<2.6)col=mixc(C.path,col,clamp((pd-1.5)/1.1,0,1));
+    const v=0.94+rnd()*0.1;
+    b.quad(p[0],p[3],p[2],p[1],[col[0]*v,col[1]*v,col[2]*v]);
+  }
+  /* distant mountain ring */
+  for(let i=0;i<26;i++){
+    const a=i/26*Math.PI*2+rnd()*0.12,d=118+rnd()*22,h=22+rnd()*20;
+    b.cone(Math.cos(a)*d,-2,Math.sin(a)*d,20+rnd()*12,h,mixc(C.rock,C.teal,0.35),7,rnd()*3);
+    b.cone(Math.cos(a)*d,h*0.62-2,Math.sin(a)*d,(20)*0.36,h*0.4,C.snow,7,rnd()*3);
+  }
+  /* trees: pines + bamboo + cherry */
+  let placed=0,guard=0;
+  while(placed<240&&guard++<4000){
+    const x=(rnd()*2-1)*92,z=(rnd()*2-1)*92;
+    if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r+3)continue;
+    if(pathDist(x,z)<3.4)continue;
+    if(Math.hypot(x-SPAWN.x,z-SPAWN.z)<9||Math.hypot(x-ALTAR.x,z-ALTAR.z)<11||Math.hypot(x+32,z+28)<15)continue;
+    const y=groundH(x,z); if(y>5.5)continue;
+    const s=0.8+rnd()*0.9,kind=rnd();
+    if(kind<0.62){ // pine
+      b.cyl(x,y,z,0.22*s,1.6*s,C.trunk,6);
+      b.cone(x,y+1.1*s,z,1.7*s,2.6*s,C.pine,8,rnd()*3);
+      b.cone(x,y+2.4*s,z,1.25*s,2.2*s,C.pine2,8,rnd()*3);
+      b.cone(x,y+3.6*s,z,0.8*s,1.7*s,C.pine,8,rnd()*3);
+    }else if(kind<0.85){ // round tree
+      b.cyl(x,y,z,0.26*s,2.0*s,C.trunk,6);
+      b.sphere(x,y+3.1*s,z,1.7*s,mixc(C.pine2,C.grass2,rnd()*0.6),0.9,9);
+      b.sphere(x+0.9*s,y+2.5*s,z+0.4*s,1.1*s,C.pine2,0.9,8);
+    }else{ // cherry
+      b.cyl(x,y,z,0.24*s,2.1*s,C.trunk,6);
+      b.sphere(x,y+3.3*s,z,1.9*s,C.pink,0.78,9);
+      b.sphere(x-1.0*s,y+2.7*s,z-0.5*s,1.2*s,mixc(C.pink,C.white,0.35),0.8,8);
+    }
+    colliders.push({x,z,r:0.55*s}); placed++;
+  }
+  /* bamboo grove near lake */
+  for(let i=0;i<46;i++){
+    const a=rnd()*Math.PI*2,d=LAKE.r+3.5+rnd()*5;
+    const x=LAKE.x+Math.cos(a)*d,z=LAKE.z+Math.sin(a)*d,y=groundH(x,z),h=3.4+rnd()*2.2;
+    b.cyl(x,y,z,0.09,h,C.bamboo,5);
+    b.cone(x,y+h-0.7,z,0.55,1.3,C.pine2,6);
+  }
+  /* rocks + grass tufts + flowers */
+  for(let i=0;i<90;i++){
+    const x=(rnd()*2-1)*94,z=(rnd()*2-1)*94;if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r-2)continue;
+    const y=groundH(x,z),s=0.4+rnd()*1.3;
+    b.sphere(x,y+s*0.25,z,s,mixc(C.rock,C.stoneD,rnd()*0.5),0.65,7);
+    if(s>0.9)colliders.push({x,z,r:s*0.8});
+  }
+  const flowerCols=[hexRGB('#f6d365'),hexRGB('#f2a7bb'),hexRGB('#ffffff'),hexRGB('#c39bd3')];
+  for(let i=0;i<260;i++){
+    const x=(rnd()*2-1)*90,z=(rnd()*2-1)*90;
+    if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r)continue;
+    const y=groundH(x,z);
+    b.cone(x,y,z,0.16,0.5,C.pine2,5);
+    if(rnd()<0.4)b.sphere(x,y+0.55,z,0.13,flowerCols[(rnd()*4)|0],1,6);
+  }
+  /* village houses */
+  function house(x,z,ry,w,d,h,roofCol){
+    const y=groundH(x,z);
+    b.box(x,y+h/2,z,w,h,d,C.wall,ry);
+    b.box(x,y+0.25,z,w+0.5,0.5,d+0.5,C.stoneD,ry);
+    b.roof(x,y+h,z,w+1.4,d+1.4,1.7,roofCol,ry);
+    const door=b.xf([0,0,d/2+0.06],x,y,z,ry);
+    b.box(door[0],y+1.0,door[2],1.0,2.0,0.12,C.wood,ry);
+    for(const s of[-1,1]){const win=b.xf([s*w*0.3,0,d/2+0.06],x,y,z,ry);
+      b.box(win[0],y+h*0.58,win[2],0.85,0.85,0.1,hexRGB('#ffd98a'),ry);}
+    colliders.push({x,z,r:Math.max(w,d)*0.62});
+  }
+  house(-38,-24,0.4,6,5,3.2,C.roof); house(-27,-34,-0.3,5.4,4.6,3,C.roofRed);
+  house(-40,-35,0.9,5,4.4,2.8,C.roof); house(-24,-22,-0.7,4.6,4.2,2.7,C.roof);
+  house(20,2,2.6,5.2,4.6,3,C.roofRed); house(-18,30,1.2,5,4.4,2.9,C.roof);
+  /* museum hall landmark near spawn */
+  (function(){
+    const x=-14,z=22,y=groundH(x,z);
+    b.box(x,y+0.4,z,15,0.8,10,C.stone,0.25);
+    b.box(x,y+2.9,z,13,4.2,8.4,C.wall2,0.25);
+    for(let i=-2;i<=2;i++){const p=b.xf([i*2.7,0,4.6],x,y,z,0.25);b.cyl(p[0],y+0.8,p[2],0.34,4.4,C.red,8);}
+    b.roof(x,y+5.0,z,15.4,10.6,2.6,C.roof,0.25);
+    b.roof(x,y+7.0,z,10,7,1.8,C.roofRed,0.25);
+    colliders.push({x,z,r:7.6});
+  })();
+  /* pagoda landmark east */
+  (function(){
+    const x=62,z=-6,y=groundH(x,z);let w=7,yy=y;
+    b.box(x,yy+0.5,z,9,1,9,C.stoneD,0.3);yy+=1;
+    for(let f=0;f<4;f++){
+      b.box(x,yy+1.5,z,w,3,w,f%2?C.wall:C.wall2,0.3);
+      b.roof(x,yy+3,z,w+2.2,w+2.2,1.5,f%2?C.roofRed:C.roof,0.3);
+      yy+=3.6;w*=0.82;
+    }
+    b.cyl(x,yy,z,0.14,2.6,C.gold,6);b.sphere(x,yy+2.8,z,0.42,C.gold,1,8);
+    colliders.push({x,z,r:5});
+  })();
+  /* torii gates along the north route */
+  function torii(x,z,ry){
+    const y=groundH(x,z);
+    for(const s of[-1,1]){const p=b.xf([s*2.6,0,0],x,y,z,ry);b.cyl(p[0],y,p[2],0.34,6.4,C.red,9);
+      colliders.push({x:p[0],z:p[2],r:0.5});}
+    const top=b.xf([0,0,0],x,y,z,ry);
+    b.box(top[0],y+6.6,top[2],8.4,0.55,0.8,C.red,ry);
+    b.box(top[0],y+5.2,top[2],6.6,0.42,0.6,C.red,ry);
+    b.box(top[0],y+5.9,top[2],0.5,1.6,0.5,C.red,ry);
+  }
+  torii(0,6,0); torii(-3,-30,0.15); torii(0,-54,0);
+  /* stone lanterns along paths */
+  for(const line of PATHS)for(let i=0;i<line.length-1;i++){
+    const ax=line[i][0],az=line[i][1],bx=line[i+1][0],bz=line[i+1][1];
+    const len=Math.hypot(bx-ax,bz-az),n=Math.floor(len/11);
+    for(let k=1;k<=n;k++){
+      const t=k/(n+1),x=lerp(ax,bx,t)+2.2,z=lerp(az,bz,t),y=groundH(x,z);
+      b.cyl(x,y,z,0.16,1.1,C.stone,6);
+      b.box(x,y+1.35,z,0.62,0.55,0.62,hexRGB('#ffca7a'));
+      b.cone(x,y+1.62,z,0.62,0.5,C.stoneD,4,Math.PI/4);
+    }
+  }
+  /* bridge over lake west shore */
+  (function(){
+    for(let i=0;i<9;i++){
+      const x=LAKE.x-LAKE.r-3+i*2.1,z=LAKE.z-6+Math.sin(i/8*Math.PI)*1.5;
+      const y=0.55+Math.sin(i/8*Math.PI)*1.1;
+      b.box(x,y,z,2.3,0.28,3.2,C.wood,0.06);
+      b.box(x,y+0.65,z-1.5,2.3,0.14,0.14,C.red,0.06);
+      b.box(x,y+0.65,z+1.5,2.3,0.14,0.14,C.red,0.06);
+    }
+  })();
+  /* altar (north landmark) */
+  (function(){
+    const x=ALTAR.x,z=ALTAR.z,y=groundH(x,z);
+    b.cyl(x,y,z,7.5,0.7,C.stone,24); b.cyl(x,y+0.7,z,5.6,0.7,C.stoneD,24); b.cyl(x,y+1.4,z,3.8,0.7,C.stone,24);
+    for(let i=0;i<8;i++){
+      const a=i/8*Math.PI*2,px=x+Math.cos(a)*6.4,pz=z+Math.sin(a)*6.4;
+      b.cyl(px,y+0.7,pz,0.42,4.6,C.stoneD,8);
+      b.sphere(px,y+5.6,pz,0.55,i%2?C.gold:C.teal,1,8);
+      colliders.push({x:px,z:pz,r:0.6});
+    }
+    b.cyl(x,y+2.1,z,1.5,1.0,C.stoneD,12);
+    b.cone(x,y+3.1,z,1.15,1.1,C.gold,10);
+    colliders.push({x,z,r:2.0});
+  })();
+  /* signposts */
+  function sign(x,z,ry){const y=groundH(x,z);b.cyl(x,y,z,0.11,2.1,C.wood,6);
+    b.box(x,y+1.8,z,1.7,0.42,0.1,C.wall2,ry);b.box(x,y+1.32,z,1.35,0.36,0.1,C.wall2,ry+0.5);}
+  sign(2.6,3,0.4);sign(-6,-18,-0.5);sign(3,-50,0.2);sign(16,12,1.1);
+  /* fences around village */
+  for(let i=0;i<16;i++){const x=-46+i*1.9,z=-17+Math.sin(i)*0.4,y=groundH(x,z);
+    b.box(x,y+0.55,z,0.14,1.1,0.14,C.wood);if(i<15)b.box(x+0.95,y+0.8,z,1.9,0.12,0.1,C.wood);}
+  return b.build();
+}
+const worldMesh=buildWorld();
+/* water + blob shadows (transparent) */
+const waterMesh=(()=>{const b=new Builder();
+  b.disc(LAKE.x,-0.32,LAKE.z,LAKE.r+1.5,[0.16,0.55,0.62,0.78],36);return b.build();})();
+/* stars + fireflies (points) */
+function pointsMesh(n,gen){
+  const arr=[];
+  for(let i=0;i<n;i++){const p=gen(i);arr.push(p[0],p[1],p[2],p[3],p[4],p[5],p[6]);}
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);
+  return {buf,count:n};
+}
+const starMesh=pointsMesh(700,()=>{const a=rnd()*Math.PI*2,e=Math.asin(rnd()*0.95),r=260;
+  const b=0.55+rnd()*0.45;return [Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r+8,Math.sin(a)*Math.cos(e)*r,b,b,b*1.05,1];});
+const fireflyMesh=pointsMesh(130,()=>{const x=(rnd()*2-1)*80,z=(rnd()*2-1)*80;
+  return [x,groundH(x,z)+0.8+rnd()*2.2,z,1,0.85,0.4,0.9];});
+
+/* ---------- game state ---------- */
+const G={
+  started:false,won:false,time:0,dayT:0.30,playT:0,
+  yaw:0,pitch:0.32, // camera looks north (-z) at start, toward Jiuling and the gate
+  player:{x:SPAWN.x,z:SPAWN.z,y:0,vy:0,ground:true,hp:100,face:Math.PI,walkPh:0,moving:false,atkT:0,atkCd:0,hurtT:0},
+  shards:SHARD_SPOTS.map(s=>({x:s[0],z:s[1],got:false})),
+  enemies:ENEMY_SPOTS.map((s,i)=>({x:s[0],z:s[1],hx:s[0],hz:s[1],hp:100,alive:true,face:rnd()*6.28,ph:rnd()*6.28,atkCd:0,flash:0,wanderT:rnd()*3,tx:s[0],tz:s[1]})),
+  talked:false,shardN:0,killN:0,altarLit:false,dialogIdx:-1,toastT:0
+};
+G.player.y=groundH(G.player.x,G.player.z);
+const DIALOG=[
+  '夜巡人，你来了。昨晚山海图碎裂，五块碎片散落在了原野各处。',
+  '沿着石灯笼路走。金色碎片落在村庄边、湖边、宝塔旁、樱花林里，还有祭坛后面，靠近时能看见冲天的光柱。',
+  '小心讹火兽。它们身上的是讹火——用剑砍它们（点击或按 F 攻击），别被它们逼到角落。',
+  '等碎片找齐、讹火兽清除，就去点亮北边祭坛。我会一直看着你的。'
+];
+/* ---------- audio (synthesised, no files) ---------- */
+let AC=null;
+function beep(f,dur=0.12,type='sine',vol=0.12,slide=0){
+  try{
+    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
+    o.type=type;o.frequency.setValueAtTime(f,t);
+    if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide),t+dur);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+0.02);
+  }catch(e){}
+}
+const sfx={
+  swing:()=>beep(620,0.09,'triangle',0.05,-420),
+  hit:()=>beep(180,0.14,'square',0.07,-90),
+  hurt:()=>beep(140,0.2,'sawtooth',0.08,-60),
+  shard:()=>{beep(880,0.16,'sine',0.1);setTimeout(()=>beep(1318,0.22,'sine',0.1),90);},
+  talk:()=>beep(520,0.08,'sine',0.06,120),
+  win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,0.34,'triangle',0.11),i*150))
+};
+/* ---------- input ---------- */
+const keys={};let joyVec={x:0,y:0};
+addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(e.code==='Space')e.preventDefault();
+  if(!G.started||G.won)return;
+  if(e.code==='KeyF')attack();
+  if(e.code==='KeyE')interact();
+  if(e.code==='KeyM')toggleMap();
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+canvas.addEventListener('mousedown',()=>{
+  if(!G.started||G.won)return;
+  if(document.pointerLockElement!==canvas&&!document.body.classList.contains('touch'))canvas.requestPointerLock();
+  else attack();
+});
+document.addEventListener('mousemove',e=>{
+  if(document.pointerLockElement!==canvas)return;
+  G.yaw-=e.movementX*0.0026;
+  G.pitch=clamp(G.pitch+e.movementY*0.0022,-0.02,1.05);
+});
+/* touch: joystick + look drag */
+if('ontouchstart'in window)document.body.classList.add('touch');
+(function(){
+  const joy=document.getElementById('joy'),knob=document.getElementById('joyKnob');let joyId=null,lookId=null,lx=0,ly=0;
+  joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);moveJoy(e);});
+  joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)moveJoy(e);});
+  const endJoy=e=>{if(e.pointerId===joyId){joyId=null;joyVec={x:0,y:0};knob.style.transform='translate(-50%,-50%)';}};
+  joy.addEventListener('pointerup',endJoy);joy.addEventListener('pointercancel',endJoy);
+  function moveJoy(e){
+    const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);
+    const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
+    joyVec={x:dx,y:dy};
+    knob.style.transform=`translate(calc(-50% + ${dx*36}px),calc(-50% + ${dy*36}px))`;
+  }
+  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){lookId=e.pointerId;lx=e.clientX;ly=e.clientY;}});
+  canvas.addEventListener('pointermove',e=>{
+    if(e.pointerId!==lookId)return;
+    G.yaw-=(e.clientX-lx)*0.005;G.pitch=clamp(G.pitch+(e.clientY-ly)*0.004,-0.02,1.05);
+    lx=e.clientX;ly=e.clientY;
+  });
+  canvas.addEventListener('pointerup',e=>{if(e.pointerId===lookId)lookId=null;});
+  const hold=(id,down,up)=>{const el=document.getElementById(id);
+    el.addEventListener('pointerdown',e=>{e.preventDefault();down();});
+    if(up){el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);}};
+  hold('btnAtk',()=>attack());
+  hold('btnJump',()=>keys.Space=true,()=>keys.Space=false);
+  hold('btnUse',()=>interact());
+})();
+/* ---------- HUD helpers ---------- */
+const $=id=>document.getElementById(id);
+function toast(msg,sec=2.6){const t=$('toast');t.textContent=msg;t.style.display='block';G.toastT=sec;}
+function refreshQuests(){
+  $('shardCount').textContent=G.shardN+'/5';
+  $('killCount').textContent=G.killN+'/3';
+  $('qTalk').className=G.talked?'done':'active';
+  $('qTalk').textContent=(G.talked?'✓':'◇')+' 与九尾狐九灵对话';
+  $('qShard').className=G.shardN>=5?'done':(G.talked?'active':'');
+  $('qShard').firstChild.textContent=(G.shardN>=5?'✓':'◇')+' 找回山海图碎片 ';
+  $('qKill').className=G.killN>=3?'done':(G.talked?'active':'');
+  $('qKill').firstChild.textContent=(G.killN>=3?'✓':'◇')+' 击败讹火兽 ';
+  const ready=G.shardN>=5&&G.killN>=3;
+  $('qAltar').className=G.altarLit?'done':(ready?'active':'');
+  $('qAltar').textContent=(G.altarLit?'✓':'◇')+' 点亮北边祭坛'+(ready&&!G.altarLit?' —— 就差这一步了！':'');
+}
+let mapBig=false;
+function toggleMap(){
+  mapBig=!mapBig;
+  const c=$('minimap');c.width=c.height=mapBig?340:168;
+}
+function interact(){
+  if(G.dialogIdx>=0){advanceDialog();return;}
+  const p=G.player;
+  if(dist2(p.x,p.z,NPC_POS.x,NPC_POS.z)<16){G.dialogIdx=0;showDialog();sfx.talk();return;}
+  if(dist2(p.x,p.z,ALTAR.x,ALTAR.z)<49){
+    if(G.shardN>=5&&G.killN>=3&&!G.altarLit)lightAltar();
+    else if(!G.altarLit)toast('祭坛还冷着。碎片 '+G.shardN+'/5 · 讹火兽 '+G.killN+'/3');
+  }
+}
+function showDialog(){
+  $('dialog').style.display='block';
+  $('dialogLine').textContent=DIALOG[G.dialogIdx];
+}
+function advanceDialog(){
+  G.dialogIdx++;sfx.talk();
+  if(G.dialogIdx>=DIALOG.length){
+    G.dialogIdx=-1;$('dialog').style.display='none';
+    if(!G.talked){G.talked=true;refreshQuests();toast('任务更新——跟着金色光柱走');}
+  }else showDialog();
+}
+function lightAltar(){
+  G.altarLit=true;G.won=true;refreshQuests();sfx.win();
+  if(document.pointerLockElement)document.exitPointerLock();
+  const mins=Math.floor(G.playT/60),secs=Math.floor(G.playT%60);
+  $('winStats').textContent='找回碎片 5/5 · 击败讹火兽 3/3 · 夜巡用时 '+mins+' 分 '+secs+' 秒 · 剩余血量 '+Math.ceil(G.player.hp);
+  $('winScreen').style.display='flex';
+}
+function attack(){
+  const p=G.player;
+  if(p.atkCd>0||G.dialogIdx>=0)return;
+  p.atkCd=0.42;p.atkT=0.26;sfx.swing();
+  const fx=Math.sin(p.face),fz=Math.cos(p.face);
+  for(const e of G.enemies){
+    if(!e.alive)continue;
+    const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);
+    if(d<3.1&&(dx*fx+dz*fz)/(d||1)>0.25){
+      e.hp-=34;e.flash=0.18;sfx.hit();
+      e.x+=dx/(d||1)*1.6;e.z+=dz/(d||1)*1.6;
+      if(e.hp<=0){
+        e.alive=false;G.killN++;refreshQuests();
+        toast('讹火兽已击败！（'+G.killN+'/3）');
+        beep(392,0.25,'triangle',0.1,-150);
+        if(G.killN>=3&&G.shardN>=5)toast('一切就绪——去点亮北边祭坛！',3.4);
+      }
+    }
+  }
+}
+/* ---------- update ---------- */
+function collide(o,r){
+  for(const c of colliders){
+    const dx=o.x-c.x,dz=o.z-c.z,d2=dx*dx+dz*dz,rr=r+c.r;
+    if(d2<rr*rr&&d2>0.0001){const d=Math.sqrt(d2);o.x=c.x+dx/d*rr;o.z=c.z+dz/d*rr;}
+  }
+  const dc=Math.hypot(o.x,o.z);
+  if(dc>WORLD_R){o.x*=WORLD_R/dc;o.z*=WORLD_R/dc;}
+}
+function update(dt){
+  G.time+=dt;
+  G.dayT=(G.dayT+dt/180)%1; // full day/night cycle: 3 minutes
+  if(G.toastT>0){G.toastT-=dt;if(G.toastT<=0)$('toast').style.display='none';}
+  if(!G.started||G.won)return;
+  G.playT+=dt;
+  const p=G.player;
+  p.atkCd=Math.max(0,p.atkCd-dt);p.atkT=Math.max(0,p.atkT-dt);p.hurtT=Math.max(0,p.hurtT-dt);
+  /* movement relative to camera yaw */
+  let ix=0,iz=0;
+  if(keys.KeyW||keys.ArrowUp)iz+=1;
+  if(keys.KeyS||keys.ArrowDown)iz-=1;
+  if(keys.KeyA||keys.ArrowLeft)ix-=1;
+  if(keys.KeyD||keys.ArrowRight)ix+=1;
+  ix+=joyVec.x;iz-=joyVec.y;
+  const il=Math.hypot(ix,iz);
+  p.moving=il>0.12&&G.dialogIdx<0;
+  if(p.moving){
+    ix/=Math.max(1,il);iz/=Math.max(1,il);
+    const sprint=(keys.ShiftLeft||keys.ShiftRight)?1.65:1;
+    const speed=8.2*sprint;
+    const sin=Math.sin(G.yaw),cos=Math.cos(G.yaw);
+    // camera forward on ground = (-sin? ) derived from view: forward = (sin(yaw+PI), cos(yaw+PI)) handled below
+    const fwdX=-Math.sin(G.yaw),fwdZ=-Math.cos(G.yaw);
+    const rightX=-fwdZ,rightZ=fwdX;
+    const mx=(fwdX*iz+rightX*ix),mz=(fwdZ*iz+rightZ*ix);
+    const ml=Math.hypot(mx,mz)||1;
+    p.x+=mx/ml*speed*dt;p.z+=mz/ml*speed*dt;
+    const targetFace=Math.atan2(mx,mz);
+    let df=targetFace-p.face;
+    while(df>Math.PI)df-=Math.PI*2;while(df<-Math.PI)df+=Math.PI*2;
+    p.face+=df*Math.min(1,dt*12);
+    p.walkPh+=dt*(sprint>1?13:9.5);
+    collide(p,0.55);
+  }
+  /* jump + gravity + terrain */
+  const gy=groundH(p.x,p.z);
+  if(p.ground&&keys.Space&&G.dialogIdx<0){p.vy=7.6;p.ground=false;beep(300,0.08,'sine',0.04,160);}
+  if(!p.ground){
+    p.vy-=21*dt;p.y+=p.vy*dt;
+    if(p.y<=gy){p.y=gy;p.vy=0;p.ground=true;}
+  }else p.y=gy;
+  /* slow regen */
+  if(p.hp>0&&p.hp<100)p.hp=Math.min(100,p.hp+dt*1.6);
+  /* shards */
+  for(const s of G.shards){
+    if(s.got)continue;
+    if(dist2(p.x,p.z,s.x,s.z)<3.6){
+      s.got=true;G.shardN++;refreshQuests();sfx.shard();
+      toast('✦ 找回山海图碎片（'+G.shardN+'/5）');
+      if(G.shardN>=5&&G.killN>=3)toast('一切就绪——去点亮北边祭坛！',3.4);
+    }
+  }
+  /* enemies AI */
+  for(const e of G.enemies){
+    if(!e.alive)continue;
+    e.flash=Math.max(0,e.flash-dt);e.atkCd=Math.max(0,e.atkCd-dt);e.ph+=dt*7;
+    const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz);
+    let mx=0,mz=0,sp=0;
+    if(d<30&&G.dialogIdx<0){mx=dx/(d||1);mz=dz/(d||1);sp=d>2.3?4.6:0;}
+    else{
+      e.wanderT-=dt;
+      if(e.wanderT<=0){e.wanderT=2.5+rnd()*3;const a=rnd()*6.28;e.tx=e.hx+Math.cos(a)*9;e.tz=e.hz+Math.sin(a)*9;}
+      const wx=e.tx-e.x,wz=e.tz-e.z,wd=Math.hypot(wx,wz);
+      if(wd>0.6){mx=wx/wd;mz=wz/wd;sp=1.7;}
+    }
+    if(sp>0){
+      e.x+=mx*sp*dt;e.z+=mz*sp*dt;
+      const tf=Math.atan2(mx,mz);let df=tf-e.face;
+      while(df>Math.PI)df-=Math.PI*2;while(df<-Math.PI)df+=Math.PI*2;
+      e.face+=df*Math.min(1,dt*6);
+      collide(e,0.7);
+    }
+    if(d<2.5&&e.atkCd<=0&&G.dialogIdx<0){
+      e.atkCd=1.05;p.hp-=11;p.hurtT=0.35;sfx.hurt();
+      $('hurt').style.opacity=1;setTimeout(()=>$('hurt').style.opacity=0,160);
+      if(p.hp<=0){
+        p.hp=100;p.x=SPAWN.x;p.z=SPAWN.z;p.y=groundH(p.x,p.z);p.vy=0;p.ground=true;
+        toast('讹火太猛，你倒下了……九灵把你拖回了门边。',3.6);
+      }
+    }
+  }
+  /* prompt */
+  const pr=$('prompt');let msg='';
+  if(G.dialogIdx<0){
+    if(dist2(p.x,p.z,NPC_POS.x,NPC_POS.z)<16)msg='按 E —— 与九灵对话';
+    else if(dist2(p.x,p.z,ALTAR.x,ALTAR.z)<49)msg=(G.shardN>=5&&G.killN>=3)?'按 E —— 点亮祭坛 ✦':'祭坛沉睡中……（碎片 '+G.shardN+'/5，讹火兽 '+G.killN+'/3）';
+    else{
+      for(const e of G.enemies)if(e.alive&&dist2(p.x,p.z,e.x,e.z)<30){msg='⚔ 讹火兽！点击或按 F 攻击';break;}
+    }
+  }
+  pr.textContent=msg;pr.style.display=msg?'block':'none';
+  /* HUD hp + clock */
+  $('hpFill').style.width=clamp(p.hp,0,100)+'%';
+  $('hpFill').style.background=p.hp<32?'linear-gradient(90deg,#e05252,#e88a4b)':'linear-gradient(90deg,#57d977,#b7e26b)';
+  $('hpText').textContent=Math.ceil(p.hp);
+  const sunH=Math.sin(G.dayT*Math.PI*2);
+  $('clock').textContent=(sunH>0.12?'☀ 白天':sunH>-0.12?'🌇 黄昏 / 黎明':'🌙 夜晚')+' · 碎片 '+G.shardN+'/5 · 讹火兽 '+G.killN+'/3';
+}
+/* ---------- rendering ---------- */
+let viewProj=IDENT,camRight=[1,0,0],camUp=[0,1,0],env=null;
+function computeEnv(){
+  const a=G.dayT*Math.PI*2;                 // 0 = sunrise-ish
+  const sunDir=[Math.cos(a)*0.75,Math.sin(a),0.38];
+  const sl=Math.hypot(...sunDir);const sd=sunDir.map(v=>v/sl);
+  const day=clamp((sd[1]+0.08)/0.45,0,1);    // 0 night -> 1 day
+  const dusk=clamp(1-Math.abs(sd[1])*3.2,0,1)*(sd[1]>-0.25?1:0);
+  const skyDay=hexRGB('#8fd0e8'),skyNight=hexRGB('#0d1b33'),skyDusk=hexRGB('#f2a56b');
+  let sky=mixc(skyNight,skyDay,day);sky=mixc(sky,skyDusk,dusk*0.55);
+  const sunCol=mixc(hexRGB('#33415e'),hexRGB('#fff2d8'),day);
+  const amb=mixc([0.30,0.34,0.48],[0.52,0.55,0.52],day);
+  return {sd,day,dusk,sky,sunCol,amb,
+    fogDen:lerp(0.0105,0.0058,day),
+    lightDir:sd[1]>-0.05?sd:[-sd[0],Math.max(0.25,-sd[1]),-sd[2]]}; // moonlight at night
+}
+function drawMesh(mesh,model,col,emissive=0,alpha=1){
+  gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buf);
+  gl.enableVertexAttribArray(A.pos);gl.enableVertexAttribArray(A.norm);gl.enableVertexAttribArray(A.col);
+  gl.vertexAttribPointer(A.pos,3,gl.FLOAT,false,40,0);
+  gl.vertexAttribPointer(A.norm,3,gl.FLOAT,false,40,12);
+  gl.vertexAttribPointer(A.col,4,gl.FLOAT,false,40,24);
+  gl.uniformMatrix4fv(U.uModel,false,model);
+  gl.uniformMatrix4fv(U.uMVP,false,matMul(viewProj,model));
+  gl.uniform1f(U.uEmissive,emissive);
+  drawTinted(mesh,col,alpha);
+}
+function drawTinted(mesh,col,alpha){
+  // re-upload tint by scaling in shader is not available; use per-draw uniform added dynamically
+  gl.uniform4f(tintLoc,col[0],col[1],col[2],alpha);
+  gl.drawArrays(gl.TRIANGLES,0,mesh.count);
+}
+/* add tint uniform by recompiling FS with uTint */
+const FS2=FS.replace('uniform float uEmissive;','uniform float uEmissive;uniform vec4 uTint;')
+            .replace('vec3 col=vCol.rgb*','vec3 alb=vCol.rgb*uTint.rgb;vec3 col=alb*')
+            .replace('+vCol.rgb*uEmissive','+alb*uEmissive')
+            .replace('vCol.a)','vCol.a*uTint.a)');
+const prog2=makeProgram(VS,FS2);
+const tintLoc=gl.getUniformLocation(prog2,'uTint');
+Object.keys(U).forEach(k=>U[k]=gl.getUniformLocation(prog2,{uMVP:'uMVP',uModel:'uModel',uSunDir:'uSunDir',uSunCol:'uSunCol',uAmb:'uAmb',uFogCol:'uFogCol',uFogDen:'uFogDen',uEmissive:'uEmissive'}[k]));
+A.pos=gl.getAttribLocation(prog2,'aPos');A.norm=gl.getAttribLocation(prog2,'aNorm');A.col=gl.getAttribLocation(prog2,'aCol');
+
+function part(mesh,x,y,z,ry,rx,rz,sx,sy,sz,col,emissive=0,alpha=1){
+  drawMesh(mesh,matModel(x,y,z,ry,rx,rz,sx,sy,sz),col,emissive,alpha);
+}
+function blobShadow(x,z,r,yOff=0.06){
+  const y=groundH(x,z)+yOff;
+  part(MESH.disc,x,y,z,0,0,0,r*2,1,r*2,[0,0,0],0,0.30);
+}
+function drawPlayer(){
+  const p=G.player,t=G.time;
+  const bob=p.moving&&p.ground?Math.abs(Math.sin(p.walkPh))*0.14:Math.sin(t*2)*0.03;
+  const y=p.y+bob,ry=p.face;
+  const swing=p.moving?Math.sin(p.walkPh)*0.75:Math.sin(t*2)*0.06;
+  const coat=hexRGB('#24586b'),coatD=hexRGB('#173d4d'),skin=hexRGB('#f0c8a0'),gold=hexRGB('#e8b84b');
+  blobShadow(p.x,p.z,0.85,0.07+(p.y-groundH(p.x,p.z))*0.02);
+  const L=(lx,ly,lz)=>{const c=Math.cos(ry),s=Math.sin(ry);return [p.x+lx*c+lz*s,y+ly,p.z-lx*s+lz*c];};
+  // legs
+  for(const s of[-1,1]){const q=L(s*0.17,0.48,0);part(MESH.box,q[0],q[1],q[2],ry,s*swing,0,0.24,0.95,0.28,hexRGB('#2c3540'));}
+  // coat body + belt + scarf
+  let q=L(0,1.28,0);part(MESH.cyl,q[0],q[1],q[2],ry,0,0,0.95,1.15,0.8,coat);
+  q=L(0,0.92,0);part(MESH.cyl,q[0],q[1],q[2],ry,0,0,1.02,0.35,0.88,coatD);
+  q=L(0,1.12,0);part(MESH.box,q[0],q[1],q[2],ry,0,0,0.8,0.16,0.68,gold);
+  q=L(0,1.78,0.05);part(MESH.box,q[0],q[1],q[2],ry,0.25,0,0.62,0.22,0.5,hexRGB('#c94f38'));
+  // arms (right arm swings sword)
+  const atk=p.atkT>0?(0.26-p.atkT)/0.26:0;
+  const armRx=atk>0?-2.4+atk*3.1:-swing*0.8;
+  q=L(-0.52,1.42,0);part(MESH.box,q[0],q[1],q[2],ry,swing*0.8,0.18,0.22,0.85,0.24,coat);
+  q=L(0.52,1.42,0);part(MESH.box,q[0],q[1],q[2],ry,armRx,-0.15,0.22,0.85,0.24,coat);
+  // sword in right hand
+  const hand=L(0.58,1.15,0.25);
+  part(MESH.box,hand[0],hand[1],hand[2],ry,armRx-1.2,0,0.07,1.25,0.16,hexRGB('#dfe9ee'),0.25);
+  part(MESH.box,hand[0],hand[1]-0.32,hand[2],ry,armRx-1.2,0,0.3,0.09,0.2,gold);
+  // head + patrol hat + lantern on back
+  q=L(0,2.12,0);part(MESH.sphere,q[0],q[1],q[2],ry,0,0,0.58,0.64,0.58,skin);
+  q=L(0,2.42,0);part(MESH.cyl,q[0],q[1],q[2],ry,0,0,1.05,0.09,1.05,hexRGB('#8a6b3a'));
+  q=L(0,2.62,0);part(MESH.cyl,q[0],q[1],q[2],ry,0,0,0.62,0.34,0.62,hexRGB('#a37f45'));
+  q=L(0,1.5,-0.48);part(MESH.box,q[0],q[1],q[2],ry,0,0,0.42,0.55,0.3,hexRGB('#ffca7a'),0.85);
+  if(p.hurtT>0){q=L(0,1.5,0);part(MESH.sphere,q[0],q[1],q[2],ry,0,0,1.5,2.6,1.5,[1,0.25,0.2],0.4,0.25);}
+}
+function drawNPC(){
+  const x=NPC_POS.x,z=NPC_POS.z,y=groundH(x,z),t=G.time;
+  const face=Math.atan2(G.player.x-x,G.player.z-z);
+  const bob=Math.sin(t*1.8)*0.05;
+  blobShadow(x,z,0.8);
+  const L=(lx,ly,lz)=>{const c=Math.cos(face),s=Math.sin(face);return [x+lx*c+lz*s,y+ly+bob,z-lx*s+lz*c];};
+  const robe=hexRGB('#e9eef5'),trim=hexRGB('#7fb6d9'),hair=hexRGB('#dfe9f2'),skin=hexRGB('#f6d7c3');
+  // nine tails fanned behind
+  for(let i=0;i<9;i++){
+    const spread=(i-4)*0.30,wag=Math.sin(t*2.2+i*0.8)*0.14;
+    const q=L(Math.sin(spread)*0.85,0.95,-0.55-Math.cos(spread)*0.25);
+    part(MESH.cone,q[0],q[1],q[2],face+spread,2.55+wag,spread*0.7,0.62,2.5,0.62,i%2?hair:trim);
+  }
+  let q=L(0,0.85,0);part(MESH.cone,q[0],q[1],q[2],face,Math.PI,0,1.25,1.75,1.05,robe); // skirt robe
+  q=L(0,1.62,0);part(MESH.cyl,q[0],q[1],q[2],face,0,0,0.72,0.75,0.6,robe);
+  q=L(0,1.38,0);part(MESH.box,q[0],q[1],q[2],face,0,0,0.66,0.18,0.55,hexRGB('#c94f38'));
+  for(const s of[-1,1]){q=L(s*0.44,1.5,0.05);part(MESH.box,q[0],q[1],q[2],face,Math.sin(t*1.8+s)*0.14,s*0.22,0.2,0.8,0.22,robe);}
+  q=L(0,2.22,0);part(MESH.sphere,q[0],q[1],q[2],face,0,0,0.56,0.62,0.56,skin);
+  q=L(0,2.34,-0.1);part(MESH.sphere,q[0],q[1],q[2],face,0,0,0.66,0.72,0.62,hair); // hair cap
+  for(const s of[-1,1]){q=L(s*0.24,2.72,0);part(MESH.cone,q[0],q[1],q[2],face,0,s*0.22,0.3,0.62,0.3,hair);} // fox ears
+  // floating spirit flame
+  const fx=x+Math.cos(t*1.4)*1.15,fz=z+Math.sin(t*1.4)*1.15;
+  part(MESH.sphere,fx,y+2.1+Math.sin(t*3)*0.18,fz,0,0,0,0.34,0.46,0.34,hexRGB('#8fe3ff'),1.4,0.9);
+  // name marker diamond
+  part(MESH.octa,x,y+3.35+Math.sin(t*2.4)*0.12,z,t*1.6,0,0,0.5,0.7,0.5,hexRGB('#8fe3ff'),0.9);
+}
+function drawEnemy(e){
+  const y=groundH(e.x,e.z),t=G.time,ry=e.face;
+  const bob=Math.abs(Math.sin(e.ph))*0.16;
+  blobShadow(e.x,e.z,1.05);
+  const L=(lx,ly,lz)=>{const c=Math.cos(ry),s=Math.sin(ry);return [e.x+lx*c+lz*s,y+ly+bob,e.z-lx*s+lz*c];};
+  const body=e.flash>0?[1,0.95,0.9]:hexRGB('#5a2e22'),ember=hexRGB('#ff7a2a'),dark=hexRGB('#331a12');
+  let q=L(0,0.95,0);part(MESH.sphere,q[0],q[1],q[2],ry,0,0,1.7,1.45,2.1,body);          // bulky body
+  q=L(0,1.25,0.95);part(MESH.sphere,q[0],q[1],q[2],ry,0,0,1.05,0.95,1.0,body);          // head
+  q=L(0,1.02,1.5);part(MESH.box,q[0],q[1],q[2],ry,0,0,0.66,0.4,0.55,dark);              // snout
+  for(const s of[-1,1]){
+    q=L(s*0.3,1.42,1.38);part(MESH.sphere,q[0],q[1],q[2],ry,0,0,0.17,0.17,0.17,ember,1.8); // eyes
+    q=L(s*0.48,1.85,0.8);part(MESH.cone,q[0],q[1],q[2],ry,-0.5,s*0.45,0.34,0.95,0.34,hexRGB('#e8dcc0')); // horns
+    q=L(s*0.55,0.42,0.62);part(MESH.box,q[0],q[1],q[2],ry,Math.sin(e.ph+s*3)*0.6,0,0.34,0.85,0.38,dark); // front legs
+    q=L(s*0.55,0.42,-0.68);part(MESH.box,q[0],q[1],q[2],ry,Math.sin(e.ph+s*3+3)*0.6,0,0.34,0.85,0.38,dark);
+  }
+  // flame mane + tail
+  for(let i=0;i<5;i++){
+    const zz=0.75-i*0.42,fl=0.75+Math.sin(t*11+i*1.7+e.ph)*0.22;
+    q=L(0,1.72+Math.sin(i)*0.1,zz);
+    part(MESH.cone,q[0],q[1],q[2],ry,-0.35,Math.sin(t*9+i)*0.16,0.55,fl,0.55,i%2?ember:hexRGB('#ffb03a'),1.15);
+  }
+  q=L(0,1.15,-1.25);part(MESH.cone,q[0],q[1],q[2],ry,2.2,Math.sin(t*7+e.ph)*0.3,0.6,1.5,0.6,ember,1.1);
+  // HP bar (billboard-ish: faces camera yaw)
+  const hpY=y+2.75+bob,frac=clamp(e.hp/100,0,1);
+  part(MESH.box,e.x,hpY,e.z,G.yaw,0,0,1.7,0.17,0.05,[0.12,0.1,0.1],0,0.75);
+  const off=(1-frac)*0.82;
+  const bx=e.x-Math.cos(G.yaw)*off,bz=e.z+Math.sin(G.yaw)*off;
+  part(MESH.box,bx,hpY,e.z===bz?bz:bz,G.yaw,0,0,1.62*frac,0.12,0.06,frac>0.35?[0.95,0.45,0.2]:[0.95,0.2,0.15],0.55);
+}
+function drawShardsAndAltar(){
+  const t=G.time;
+  for(const s of G.shards){
+    if(s.got)continue;
+    const y=groundH(s.x,s.z)+1.7+Math.sin(t*2.2+s.x)*0.28;
+    part(MESH.ring,s.x,groundH(s.x,s.z)+0.12,s.z,t*0.9,0,0,3.4,1,3.4,hexRGB('#f4d47c'),0.9,0.85);
+    part(MESH.octa,s.x,y,s.z,t*1.9,0,0,1.15,1.7,1.15,hexRGB('#ffd968'),1.25);
+    part(MESH.octa,s.x,y,s.z,-t*1.3,0.6,0,0.7,1.05,0.7,hexRGB('#fff3c4'),1.5,0.9);
+    // light pillar so shards read from far away (screenshot-friendly)
+    part(MESH.cyl,s.x,groundH(s.x,s.z)+7,s.z,0,0,0,0.55,14,0.55,hexRGB('#ffe9a8'),0.9,0.16);
+  }
+  // altar flame
+  const ay=groundH(ALTAR.x,ALTAR.z);
+  if(G.altarLit){
+    for(let i=0;i<3;i++){
+      const fl=2.6-i*0.65+Math.sin(t*10+i*2)*0.35;
+      part(MESH.cone,ALTAR.x,ay+3.6+i*0.5,ALTAR.z,t*(1+i*0.4),0,Math.sin(t*8+i)*0.12,1.7-i*0.42,fl,1.7-i*0.42,
+        i===0?hexRGB('#ff7a2a'):i===1?hexRGB('#ffb03a'):hexRGB('#ffe9a8'),1.5,0.92);
+    }
+    part(MESH.cyl,ALTAR.x,ay+13,ALTAR.z,0,0,0,1.1,20,1.1,hexRGB('#ffe9a8'),0.9,0.14);
+  }else{
+    const ready=G.shardN>=5&&G.killN>=3;
+    part(MESH.octa,ALTAR.x,ay+4.1+Math.sin(t*2)*0.15,ALTAR.z,t*1.2,0,0,0.8,1.15,0.8,
+      ready?hexRGB('#ffd968'):hexRGB('#8a97a0'),ready?1.3:0.25);
+    if(ready)part(MESH.cyl,ALTAR.x,ay+9,ALTAR.z,0,0,0,0.8,13,0.8,hexRGB('#ffe9a8'),0.9,0.15);
+  }
+}
+function drawSkyBodies(){
+  const e=env,p=G.player;
+  const sunPos=[p.x+e.sd[0]*230,Math.max(-30,e.sd[1]*230),p.z+e.sd[2]*230];
+  const moonPos=[p.x-e.sd[0]*230,Math.max(-30,-e.sd[1]*230),p.z-e.sd[2]*230];
+  const bill=(pos,r,col,em,al)=>{
+    // build disc facing camera using camRight/camUp via model matrix columns
+    const m=new Float32Array(16);
+    m[0]=camRight[0]*r;m[1]=camRight[1]*r;m[2]=camRight[2]*r;
+    m[4]=camUp[0]*r;m[5]=camUp[1]*r;m[6]=camUp[2]*r;
+    m[8]=0;m[9]=0;m[10]=1;m[12]=pos[0];m[13]=pos[1];m[14]=pos[2];m[15]=1;
+    // disc mesh radius .5 in XZ plane; rotate basis: use sphere flattened instead for simplicity
+    part(MESH.sphere,pos[0],pos[1],pos[2],0,0,0,r*2,r*2,r*2,col,em,al);
+  };
+  if(e.sd[1]>-0.18)bill(sunPos,13,mixc(hexRGB('#ff9a3c'),hexRGB('#fff3c4'),e.day),1.6,1);
+  if(e.sd[1]<0.18)bill(moonPos,8.5,hexRGB('#e8eef7'),0.9,1);
+  // clouds drift
+  for(let i=0;i<9;i++){
+    const cx=((i*53+G.time*1.1)%260)-130,cz=-110+((i*37)%200),cy=42+(i%4)*7;
+    const col=mixc(hexRGB('#2a3a55'),hexRGB('#ffffff'),e.day*0.92);
+    part(MESH.sphere,cx,cy,cz,0,0,0,26,5.5,13,col,0,0.5);
+    part(MESH.sphere,cx+9,cy+1.6,cz+3,0,0,0,17,4.5,10,col,0,0.45);
+  }
+}
+function drawPoints(mesh,size,alpha){
+  gl.useProgram(pProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buf);
+  gl.enableVertexAttribArray(PA.pos);gl.enableVertexAttribArray(PA.col);
+  gl.vertexAttribPointer(PA.pos,3,gl.FLOAT,false,28,0);
+  gl.vertexAttribPointer(PA.col,4,gl.FLOAT,false,28,12);
+  gl.uniformMatrix4fv(PU.mvp,false,viewProj);
+  gl.uniform1f(PU.size,size);gl.uniform1f(PU.alpha,alpha);
+  gl.drawArrays(gl.POINTS,0,mesh.count);
+  gl.disableVertexAttribArray(PA.pos);gl.disableVertexAttribArray(PA.col);
+  gl.useProgram(prog2);
+}
+function render(){
+  const w=canvas.width,h=canvas.height;
+  gl.viewport(0,0,w,h);
+  env=computeEnv();
+  gl.clearColor(env.sky[0],env.sky[1],env.sky[2],1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  /* camera: third person behind player; slow orbit on start screen */
+  const p=G.player;
+  let yaw=G.yaw,pitch=G.pitch;
+  if(!G.started){yaw=Math.sin(G.time*0.11)*0.55;pitch=0.42;}
+  const portrait=w<h;const dist=G.started?(portrait?12.5:9.5):15;
+  const fx=-Math.sin(yaw)*Math.cos(pitch),fy=Math.sin(pitch),fz=-Math.cos(yaw)*Math.cos(pitch);
+  // forward points from camera toward player: camera sits opposite
+  const target=[p.x,p.y+2.1,p.z];
+  const eye=[target[0]-fx*dist,target[1]+fy*dist,target[2]-fz*dist];
+  eye[1]=Math.max(eye[1],groundH(eye[0],eye[2])+1.1);
+  const fwd=[target[0]-eye[0],target[1]-eye[1],target[2]-eye[2]];
+  const fl=Math.hypot(...fwd);const f3=fwd.map(v=>v/fl);
+  camRight=[f3[2],0,-f3[0]];const rl=Math.hypot(...camRight)||1;camRight=camRight.map(v=>v/rl);
+  camUp=[camRight[1]*f3[2]-camRight[2]*f3[1],camRight[2]*f3[0]-camRight[0]*f3[2],camRight[0]*f3[1]-camRight[1]*f3[0]];
+  viewProj=matMul(matPersp(portrait?1.28:1.02,w/h,0.1,420),matView(eye,f3,[0,1,0]));
+  gl.useProgram(prog2);
+  gl.uniform3f(U.uSunDir,env.lightDir[0],env.lightDir[1],env.lightDir[2]);
+  gl.uniform3f(U.uSunCol,env.sunCol[0],env.sunCol[1],env.sunCol[2]);
+  gl.uniform3f(U.uAmb,env.amb[0],env.amb[1],env.amb[2]);
+  gl.uniform3f(U.uFogCol,env.sky[0],env.sky[1],env.sky[2]);
+  gl.uniform1f(U.uFogDen,env.fogDen);
+  /* opaque pass */
+  gl.depthMask(true);
+  drawMesh(worldMesh,IDENT,[1,1,1],0,1);
+  drawSkyBodies();
+  drawNPC();
+  for(const e of G.enemies)if(e.alive)drawEnemy(e);
+  drawPlayer();
+  drawShardsAndAltar();
+  /* transparent pass */
+  gl.depthMask(false);
+  const wob=Math.sin(G.time*1.6)*0.05;
+  drawMesh(waterMesh,matModel(0,wob,0,0,0,0,1,1,1),[1,1,1],0.18,1);
+  // re-draw glow pillars already alpha via tint; fine in this order visually
+  if(env.day<0.75)drawPoints(starMesh,2.4,clamp(0.9-env.day*1.2,0,0.95));
+  if(env.day<0.55)drawPoints(fireflyMesh,3.2,clamp(0.85-env.day,0,0.85)*(0.7+0.3*Math.sin(G.time*3)));
+  gl.depthMask(true);
+}
+/* ---------- minimap ---------- */
+const mapCtx=$('minimap').getContext('2d');
+function drawMinimap(){
+  const c=$('minimap'),S=c.width,ctx=mapCtx;
+  const sc=v=>(v+104)/208*S;
+  ctx.clearRect(0,0,S,S);
+  ctx.fillStyle='#173d33';ctx.fillRect(0,0,S,S);
+  ctx.fillStyle='#2c6e4a';ctx.beginPath();ctx.arc(S/2,S/2,S*0.465,0,6.29);ctx.fill();
+  ctx.fillStyle='#3d8fa8';ctx.beginPath();ctx.arc(sc(LAKE.x),sc(LAKE.z),LAKE.r/208*S,0,6.29);ctx.fill();
+  ctx.strokeStyle='#d9c08a';ctx.lineWidth=Math.max(2,S*0.014);ctx.lineCap='round';
+  for(const line of PATHS){ctx.beginPath();line.forEach((pt,i)=>i?ctx.lineTo(sc(pt[0]),sc(pt[1])):ctx.moveTo(sc(pt[0]),sc(pt[1])));ctx.stroke();}
+  const dot=(x,z,r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(sc(x),sc(z),r,0,6.29);ctx.fill();};
+  dot(-32,-28,S*0.03,'#e8dcc0');           // village
+  dot(62,-6,S*0.028,'#f2a7bb');            // pagoda
+  dot(-14,22,S*0.03,'#b03a2a');            // museum
+  dot(ALTAR.x,ALTAR.z,S*0.036,G.altarLit?'#ffd968':'#cfd8dc'); // altar
+  ctx.strokeStyle='#ffd968';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.arc(sc(ALTAR.x),sc(ALTAR.z),S*0.052,0,6.29);ctx.stroke();
+  for(const s of G.shards)if(!s.got)dot(s.x,s.z,S*0.026,'#ffd968');
+  for(const e of G.enemies)if(e.alive)dot(e.x,e.z,S*0.028,'#ff5a3c');
+  dot(NPC_POS.x,NPC_POS.z,S*0.028,'#8fe3ff');
+  // player arrow
+  const px=sc(G.player.x),pz=sc(G.player.z),a=Math.atan2(Math.sin(G.player.face),-Math.cos(G.player.face));
+  ctx.save();ctx.translate(px,pz);ctx.rotate(a);
+  ctx.fillStyle='#ffffff';ctx.strokeStyle='#17323a';ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.moveTo(0,-S*0.042);ctx.lineTo(S*0.028,S*0.03);ctx.lineTo(0,S*0.014);ctx.lineTo(-S*0.028,S*0.03);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle='#f4d47c';ctx.font='bold '+Math.round(S*0.075)+'px Georgia';ctx.textAlign='center';
+  ctx.fillText('北',S/2,S*0.1);
+}
+/* ---------- main loop ---------- */
+function resize(){
+  const dpr=Math.min(devicePixelRatio||1,1.6);
+  canvas.width=Math.floor(innerWidth*dpr);canvas.height=Math.floor(innerHeight*dpr);
+}
+addEventListener('resize',resize);resize();
+refreshQuests();
+let last=performance.now(),mapTick=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  let dt=(now-last)/1000;last=now;
+  dt=Math.min(dt,0.05);
+  update(dt);
+  render();
+  if((mapTick+=dt)>0.08){mapTick=0;drawMinimap();}
+}
+requestAnimationFrame(frame);
+/* ---------- start / restart ---------- */
+$('startBtn').addEventListener('click',()=>{
+  G.started=true;
+  $('startScreen').style.display='none';
+  $('cross').style.display='block';
+  beep(523,0.18,'triangle',0.09);setTimeout(()=>beep(784,0.22,'triangle',0.09),120);
+  if(!document.body.classList.contains('touch'))canvas.requestPointerLock();
+  toast('去红门边找九灵——按 E 对话',3.2);
+});
+$('againBtn').addEventListener('click',()=>location.reload());
+</script>
+</body>
+</html>
