@@ -1,5 +1,10 @@
 # 山海夜巡：碎片原野 / Shanhai Night Patrol: Fragment Wilds
 
+[![make.fun bounty](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
+[![rank](https://make.fun/badge/best-open-world-game-20261224-0000/1271404230-svg/shanhai-night-patrol/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
+[![reward](https://make.fun/badge/best-open-world-game-20261224-0000/1271404230-svg/shanhai-night-patrol/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
+Built for the [make.fun "Make the best open world game" bounty](https://make.fun/bounty/best-open-world-game-20261224-0000).
+
 一款原创 3D 开放世界小游戏，灵感来自中国古籍《山海经》。山海图碎裂，碎片散落在原野各处；你扮演夜巡人，穿过松林、镜湖和古村，找回 5 块发光的山海图碎片，击败 3 只讹火兽，最后点亮北边祭坛。九尾狐九灵在红门边等你接任务。
 
 An original 3D open-world mini game inspired by the Chinese classic *Shanhaijing* (Classic of Mountains and Seas). The Shanhai Map has shattered across the wilds. As the night patrolman, cross pine forests, a mirror lake and an old village; recover 5 glowing map fragments, defeat 3 Ehuo beasts, and light the northern altar. The nine-tailed fox Jiuling waits by the red gate to give you the quest.
